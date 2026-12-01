@@ -1,0 +1,4 @@
+NEXUS v1.22 · solicitud explícita de despliegue definitivo.
+Código validado en release/nexus-v1-22-seguro.
+Autorizado desplegar solo si Cloudflare y las pruebas remotas funcionan.
+Nunca desactivar el control del backend seguro.
