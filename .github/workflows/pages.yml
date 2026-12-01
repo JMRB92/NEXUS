@@ -1,0 +1,52 @@
+name: NEXUS — deploy official secure website
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: nexus-production-pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit tests and full game regression
+        run: |
+          node --test authority/*.test.mjs
+          node --test tests/*.test.mjs
+      - name: Prepare required HTTPS production backend
+        env:
+          NEXUS_AUTHORITY_URL: ${{ vars.NEXUS_AUTHORITY_URL }}
+          NEXUS_REQUIRE_AUTHORITY: "true"
+        run: |
+          node scripts/prepare-authority-config.mjs
+          node --check authority-config.js
+          echo "Checking remote production authority CORS and authentication"
+          OPTIONS=$(curl --connect-timeout 8 --max-time 20 -sS -o /dev/null -w '%{http_code}' \
+            -X OPTIONS -H 'Origin: https://jmrb92.github.io' \
+            -H 'Access-Control-Request-Method: GET' "$NEXUS_AUTHORITY_URL/rooms/ABC234")
+          if [ "$OPTIONS" != "204" ]; then echo "::error::Authority CORS failed"; exit 1; fi
+          ANON=$(curl --connect-timeout 8 --max-time 20 -sS -o /dev/null -w '%{http_code}' \
+            -H 'Origin: https://jmrb92.github.io' "$NEXUS_AUTHORITY_URL/rooms/ABC234")
+          if [ "$ANON" != "401" ]; then echo "::error::Authority failed to reject anonymous access"; exit 1; fi
+      - name: Build minimal public static bundle
+        run: node scripts/build-public-site.mjs
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload safe website only
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site-dist
+      - name: Deploy production
+        id: deployment
+        uses: actions/deploy-pages@v4

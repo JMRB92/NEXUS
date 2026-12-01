@@ -1,0 +1,48 @@
+name: NEXUS production candidate — safety and regression
+on:
+  push:
+    branches:
+      - release/nexus-v1-22-seguro
+  pull_request:
+    branches:
+      - main
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Syntax, effects, full games and secure modes
+        run: |
+          node --check app.js
+          node --check authority-ui.mjs
+          node --check authority/worker.mjs
+          node --check scripts/build-public-site.mjs
+          node --test authority/*.test.mjs
+          node --test tests/*.test.mjs
+          python3 -m json.tool manifest.webmanifest > /dev/null
+      - name: Verify the production build cannot use Firebase legacy
+        run: |
+          node - <<'NODE'
+          const fs=require('node:fs');
+          const html=fs.readFileSync('index.html','utf8');
+          const app=fs.readFileSync('app.js','utf8');
+          if(html.includes('firebase-database-compat.js'))throw Error('Legacy Firebase database SDK still loaded');
+          if(!app.includes('PRODUCTION RELEASE: the authoritative HTTPS server is mandatory'))throw Error('Legacy fallback not disabled');
+          const cfg=fs.readFileSync('wrangler.toml','utf8');
+          if(!cfg.includes('name = "nexus-authority"'))throw Error('Production authority name wrong');
+          NODE
+      - name: Bundle Cloudflare Worker without deploying
+        run: npx --yes wrangler@4 deploy --dry-run --outdir /tmp/nexus-prod-worker
+      - name: Simulate the public website in fail-closed mode
+        env:
+          NEXUS_AUTHORITY_URL: ""
+          NEXUS_REQUIRE_AUTHORITY: "false"
+        run: |
+          node scripts/prepare-authority-config.mjs
+          node scripts/build-public-site.mjs
+          test ! -f site-dist/firebase-rules.json
+          test ! -f site-dist/authority/worker.mjs
+          test ! -f site-dist/wrangler.toml

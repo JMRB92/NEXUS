@@ -1,0 +1,68 @@
+name: NEXUS — deploy secure production authority after checks
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - release/nexus-v1-22-seguro
+    paths:
+      - .github/NEXUS_PRODUCTION_RELEASE
+permissions:
+  contents: read
+  actions: write
+jobs:
+  deploy-production-authority:
+    runs-on: ubuntu-latest
+    environment: nexus-production
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate game authority and security tests
+        run: |
+          node --test authority/*.test.mjs
+          node --test tests/*.test.mjs
+      - name: Require Cloudflare production credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Missing Cloudflare credentials in NEXUS GitHub Secrets. No production deployment."
+            exit 1
+          fi
+      - name: Deploy separate production Durable Object Worker
+        id: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -o pipefail
+          npx --yes wrangler@4 deploy --name nexus-authority | tee /tmp/nexus-prod-worker.log
+          URL=$(grep -Eo 'https://[a-zA-Z0-9._-]+\.workers\.dev' /tmp/nexus-prod-worker.log | tail -1 || true)
+          if [ -z "$URL" ]; then echo "::error::Missing deployed Worker URL"; exit 1; fi
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+      - name: Remote CORS and authentication smoke
+        env:
+          URL: ${{ steps.worker.outputs.url }}
+        run: |
+          OPTIONS=$(curl --connect-timeout 8 --max-time 20 -sS -o /dev/null -w '%{http_code}' \
+            -X OPTIONS -H 'Origin: https://jmrb92.github.io' \
+            -H 'Access-Control-Request-Method: GET' "$URL/rooms/ABC234")
+          [ "$OPTIONS" = "204" ] || { echo "::error::CORS failed"; exit 1; }
+          STATUS=$(curl --connect-timeout 8 --max-time 20 -sS -o /dev/null -w '%{http_code}' \
+            "$URL/rooms/ABC234")
+          [ "$STATUS" = "401" ] || { echo "::error::Auth failed"; exit 1; }
+      - name: Install Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Real browsers and Firebase ID tokens against live Worker
+        env:
+          NEXUS_E2E_REMOTE_URL: ${{ steps.worker.outputs.url }}
+        run: node scripts/authority-browser-e2e.mjs
+      - name: Record backend URL for site deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          URL: ${{ steps.worker.outputs.url }}
+        run: |
+          gh variable set NEXUS_AUTHORITY_URL --body "$URL"
+          echo "::notice::Production authority validated; NEXUS_AUTHORITY_URL configured."
