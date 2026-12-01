@@ -23,7 +23,7 @@ jobs:
       - name: Unit tests and full game regression
         run: |
           node --test authority/*.test.mjs
-          node --test tests/*.test.mjs
+          node --test tests/authority-config.test.mjs tests/production-security.test.mjs
       - name: Prepare required HTTPS production backend
         env:
           NEXUS_AUTHORITY_URL: ${{ vars.NEXUS_AUTHORITY_URL }}

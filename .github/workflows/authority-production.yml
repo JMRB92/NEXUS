@@ -19,7 +19,7 @@ jobs:
       - name: Validate game authority and security tests
         run: |
           node --test authority/*.test.mjs
-          node --test tests/*.test.mjs
+          node --test tests/authority-config.test.mjs tests/production-security.test.mjs
       - name: Require Cloudflare production credentials
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

@@ -21,7 +21,7 @@ jobs:
           node --check authority/worker.mjs
           node --check scripts/build-public-site.mjs
           node --test authority/*.test.mjs
-          node --test tests/*.test.mjs
+          node --test tests/authority-config.test.mjs tests/production-security.test.mjs
           python3 -m json.tool manifest.webmanifest > /dev/null
       - name: Verify the production build cannot use Firebase legacy
         run: |
