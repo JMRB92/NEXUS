@@ -1,0 +1,15 @@
+name = "nexus-authority"
+main = "authority/worker.mjs"
+compatibility_date = "2026-11-30"
+
+[vars]
+FIREBASE_PROJECT_ID = "nexus-7a23a"
+ALLOWED_ORIGIN = "https://jmrb92.github.io"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "NexusRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["NexusRoom"]
