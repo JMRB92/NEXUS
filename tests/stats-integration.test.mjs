@@ -28,7 +28,7 @@ test('registro de jugador único exige identidad y marcador individual', () => {
 test('presencia: cada usuario solo puede modificar su propio registro', () => {
   const write=rules.estadisticasPresencia.$uid.$session['.write'];
   assert.ok(write.includes('auth.uid === $uid'));
-  assert.ok(rules.estadisticasPresencia.$uid.$session['.validate'].includes('lastSeen'));
+  assert.ok(write.includes('lastSeen'));
   assert.ok(write.includes('auth.uid === $uid'));
   assert.ok(stats.includes('onDisconnect().remove()'));
 });
