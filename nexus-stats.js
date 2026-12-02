@@ -1,119 +1,208 @@
-/* NEXUS: estadísticas agregadas, sin nombres ni códigos de sala públicos. */
+/* NEXUS v1.23 — métricas agregadas Firebase Spark, sin nombres ni códigos de sala. */
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
   const FRESH_MS = 90000;
-  let database, session, uid, roomToken = null, online = false;
-  let presenceRef = null, interval = null, observed = false;
-  let presences = {}, totals = {};
-  const pad = n => Number.isSafeInteger(n) && n >= 0 ? new Intl.NumberFormat('es-ES').format(n) : '—';
+  const PULSE_MS = 30000;
+  let database, auth, uid = null, online = false, offset = 0;
+  let presenceRef = null, roomToken = '', session = '';
+  let totals = {}, presences = {}, observed = false, registeredUid = '';
+  let unsubscribers = [], connecting = null, registering = null;
+  let generation = 0;
+  const numeric = n => Number.isSafeInteger(n) && n >= 0;
+  const format = n => numeric(n) ? new Intl.NumberFormat('es-ES').format(n) : '—';
+
   function paint() {
-    const now = Date.now();
-    const seen = new Map(), activeRooms = new Set();
-    Object.entries(presences).forEach(([id, sessions]) => {
-      Object.values(sessions || {}).forEach(item => {
-        if (!item || Math.abs(now-Number(item.lastSeen || 0)) > FRESH_MS) return;
-        seen.set(id,true);
-        if (typeof item.inGame === 'string' && /^[a-f0-9]{32}$/.test(item.inGame))
-          activeRooms.add(item.inGame);
+    const now = Date.now() + offset;
+    const active = new Set(), rooms = new Set();
+    if (observed) {
+      Object.entries(presences).forEach(([identity, sessions]) => {
+        Object.values(sessions || {}).forEach(item => {
+          if (!item || !Number.isFinite(Number(item.lastSeen)) ||
+              Math.abs(now - Number(item.lastSeen)) > FRESH_MS) return;
+          active.add(identity);
+          if (/^[0-9a-f]{32}$/.test(String(item.inGame || ''))) rooms.add(item.inGame);
+        });
       });
-    });
-    const data = {
+    }
+    const values = {
       jugadores: totals.jugadoresTotales,
-      activos: observed ? seen.size : null,
-      salas: observed ? activeRooms.size : null,
+      activos: observed ? active.size : null,
+      salas: observed ? rooms.size : null,
       partidas: totals.salasCreadas
     };
-    Object.entries(data).forEach(([key, value]) => {
-      const node = $('nexus-stat-'+key);
-      if (node) node.textContent = pad(value);
+    Object.entries(values).forEach(([name, value]) => {
+      const element = $('nexus-stat-' + name);
+      if (element) element.textContent = format(value);
     });
   }
-  function randomId() {
+
+  function randomSession() {
     const bytes = new Uint8Array(16);
     crypto.getRandomValues(bytes);
-    return [...bytes].map(n => n.toString(16).padStart(2,'0')).join('');
+    return [...bytes].map(n => n.toString(16).padStart(2, '0')).join('');
   }
+
   async function registerUniquePlayer() {
-    if (!database || !uid) return;
-    try {
-      const marker = database.ref('estadisticasJugadores/'+uid);
-      if ((await marker.once('value')).exists()) return;
-      await database.ref().update({
-        ['estadisticasJugadores/'+uid]: true,
-        'estadisticasGlobales/jugadoresTotales': firebase.database.ServerValue.increment(1)
-      });
-    } catch (error) {
-      // Un segundo dispositivo o una regla aún no desplegada puede rechazarlo.
-      console.warn('NEXUS: registro estadístico no disponible',error?.code||error);
-    }
+    if (!database || !uid || registeredUid === uid || registering) return;
+    const expected = uid;
+    const attempt = (async () => {
+      try {
+        const marker = database.ref('estadisticasJugadores/' + expected);
+        if ((await marker.once('value')).exists()) {
+          registeredUid = expected;
+          return;
+        }
+        // Un solo update multipath: si falla el registro, tampoco se suma el contador.
+        await database.ref().update({
+          ['estadisticasJugadores/' + expected]: true,
+          'estadisticasGlobales/jugadoresTotales': firebase.database.ServerValue.increment(1)
+        });
+        registeredUid = expected;
+      } catch (error) {
+        // Si hubo otro registro simultáneo, el marcador confirma el éxito.
+        try {
+          if ((await database.ref('estadisticasJugadores/' + expected).once('value')).exists()) {
+            registeredUid = expected;
+            return;
+          }
+        } catch (_) {}
+        console.warn('NEXUS: registro único pendiente de permisos o conexión', error?.code || error);
+      }
+    })();
+    registering = attempt;
+    try { await attempt; }
+    finally { if (registering === attempt) registering = null; }
   }
+
   async function publishPresence() {
     if (!presenceRef || !online || !uid) return;
     try {
       await presenceRef.set({
         lastSeen: firebase.database.ServerValue.TIMESTAMP,
-        inGame: roomToken || ''
+        inGame: roomToken
       });
     } catch (error) {
-      console.warn('NEXUS: presencia estadística no disponible',error?.code||error);
+      console.warn('NEXUS: no se pudo actualizar la presencia', error?.code || error);
     }
   }
+
   async function connectPresence() {
-    if (!database || !uid || !online) return;
-    if (!presenceRef) {
-      session = randomId();
-      presenceRef = database.ref('estadisticasPresencia/'+uid+'/'+session);
-      try { await presenceRef.onDisconnect().remove(); }
-      catch (error) {
-        console.warn('NEXUS: no se pudo registrar la desconexión estadística',error?.code||error);
-        presenceRef = null; return;
+    if (!database || !uid || !online || connecting) return connecting;
+    const expectedUid = uid, epoch = generation;
+    const task = (async () => {
+      if (!presenceRef) {
+        session = randomSession();
+        const ref = database.ref('estadisticasPresencia/' + expectedUid + '/' + session);
+        try {
+          await ref.onDisconnect().remove();
+        } catch (error) {
+          console.warn('NEXUS: presencia pendiente de permisos', error?.code || error);
+          return;
+        }
+        if (expectedUid !== uid || !online || epoch !== generation) {
+          await ref.onDisconnect().cancel().catch(() => {});
+          return;
+        }
+        presenceRef = ref;
       }
-    }
-    await publishPresence();
+      await publishPresence();
+    })();
+    connecting = task;
+    try { await task; }
+    finally { if (connecting === task) connecting = null; }
   }
+
+  function stopListening() {
+    unsubscribers.forEach(off => off());
+    unsubscribers = [];
+    totals = {};
+    observed = false;
+    presences = {};
+    paint();
+  }
+
+  function subscribeAuthenticated() {
+    stopListening();
+    for (const field of ['jugadoresTotales', 'salasCreadas']) {
+      const ref = database.ref('estadisticasGlobales/' + field);
+      const onValue = snap => { totals[field] = snap.exists() ? snap.val() : 0; paint(); };
+      ref.on('value', onValue, error => {
+        delete totals[field];
+        paint();
+        console.warn('NEXUS: lectura de contador sin permiso', field, error?.code || error);
+      });
+      unsubscribers.push(() => ref.off('value', onValue));
+    }
+    const presence = database.ref('estadisticasPresencia');
+    const onPresence = snap => { presences = snap.val() || {}; observed = true; paint(); };
+    presence.on('value', onPresence, error => {
+      observed = false; presences = {}; paint();
+      console.warn('NEXUS: estadísticas online sin permisos', error?.code || error);
+    });
+    unsubscribers.push(() => presence.off('value', onPresence));
+  }
+
   function observeRoom(code, data) {
-    // Solo se muestra una partida si alguien está participando online;
-    // statsId es un identificador aleatorio, nunca el código privado.
-    roomToken = data?.estado === 'jugando' && /^[a-f0-9]{32}$/.test(data?.statsId || '')
-      ? data.statsId : null;
+    roomToken = data?.estado === 'jugando' && /^[0-9a-f]{32}$/.test(String(data?.statsId || ''))
+      ? data.statsId : '';
     publishPresence();
   }
-  function leaveRoom() {roomToken=null;publishPresence();}
+  function leaveRoom() { roomToken = ''; publishPresence(); }
+
   function start() {
     if (!window.firebase || !window.FIREBASE_CONFIG) return;
     try {
       const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(window.FIREBASE_CONFIG);
       database = app.database();
-      for (const [field, key] of [['jugadoresTotales','jugadoresTotales'], ['salasCreadas','salasCreadas']]) {
-        database.ref('estadisticasGlobales/'+field).on('value', snap => {
-          totals[key]=snap.val();paint();
-        }, error => {
-          delete totals[key];paint();
-          console.warn('NEXUS: lectura de contador no autorizada',field,error?.code||error);
-        });
-      }
-      database.ref('estadisticasPresencia').on('value', snap => {
-        presences=snap.val()||{};observed=true;paint();
-      }, () => {observed=false;presences={};paint();});
+      auth = app.auth();
+      database.ref('.info/serverTimeOffset').on('value', snap => {
+        offset = Number(snap.val() || 0); paint();
+      });
       database.ref('.info/connected').on('value', snap => {
-        online=snap.val()===true;
-        if(online) connectPresence();
-        else presenceRef=null;
+        online = snap.val() === true;
+        if (!online) {
+          presenceRef = null;
+          generation++;
+        } else if (uid) {
+          connectPresence();
+          registerUniquePlayer();
+        }
         paint();
       });
-      app.auth().onAuthStateChanged(async current => {
-        if(!current){uid=null;roomToken=null;paint();return;}
-        if(uid===current.uid)return;
-        uid=current.uid;
-        await registerUniquePlayer();
-        if(online)connectPresence();
+      auth.onAuthStateChanged(current => {
+        const nextUid = current?.uid || null;
+        if (uid === nextUid) return;
+        ++generation;
+        presenceRef = null;
+        uid = nextUid;
+        registeredUid = '';
+        if (!uid) {
+          stopListening();
+          return;
+        }
+        // Leer estadísticas SOLO después de que Firebase haya autenticado la sesión.
+        subscribeAuthenticated();
+        registerUniquePlayer();
+        if (online) connectPresence();
       });
-      interval=setInterval(() => {paint();publishPresence();},30000);
-      window.addEventListener('pagehide',()=>{if(presenceRef)presenceRef.remove().catch(()=>{});});
-    } catch(error){console.warn('NEXUS: estadísticas no disponibles',error);}
+      window.setInterval(() => {
+        paint();
+        if (uid && online) {
+          registerUniquePlayer();
+          if (!presenceRef) connectPresence();
+          else publishPresence();
+        }
+      }, PULSE_MS);
+      window.addEventListener('pagehide', () => {
+        if (presenceRef) presenceRef.remove().catch(() => {});
+      });
+    } catch (error) {
+      console.warn('NEXUS: no se pudo inicializar el módulo de estadísticas', error);
+    }
   }
-  window.NexusStats={observeRoom,leaveRoom};
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});
-  else start();
+  window.NexusStats = { observeRoom, leaveRoom };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start, { once: true });
+  } else start();
 })();
