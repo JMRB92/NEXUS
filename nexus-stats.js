@@ -53,11 +53,8 @@
           registeredUid = expected;
           return;
         }
-        // Un solo update multipath: si falla el registro, tampoco se suma el contador.
-        await database.ref().update({
-          ['estadisticasJugadores/' + expected]: true,
-          'estadisticasGlobales/jugadoresTotales': firebase.database.ServerValue.increment(1)
-        });
+        // Registro inmutable por UID; no necesita un contador global editable.
+        await marker.set(true);
         registeredUid = expected;
       } catch (error) {
         // Si hubo otro registro simultáneo, el marcador confirma el éxito.
@@ -124,7 +121,7 @@
 
   function subscribeAuthenticated() {
     stopListening();
-    for (const field of ['jugadoresTotales', 'salasCreadas']) {
+    for (const field of ['salasCreadas']) {
       const ref = database.ref('estadisticasGlobales/' + field);
       const onValue = snap => { totals[field] = snap.exists() ? snap.val() : 0; paint(); };
       ref.on('value', onValue, error => {
@@ -134,6 +131,17 @@
       });
       unsubscribers.push(() => ref.off('value', onValue));
     }
+    const registry = database.ref('estadisticasJugadores');
+    const onRegistry = snap => {
+      totals.jugadoresTotales = snap.numChildren();
+      paint();
+    };
+    registry.on('value', onRegistry, error => {
+      delete totals.jugadoresTotales;
+      paint();
+      console.warn('NEXUS: registro de usuarios sin permisos', error?.code || error);
+    });
+    unsubscribers.push(() => registry.off('value', onRegistry));
     const presence = database.ref('estadisticasPresencia');
     const onPresence = snap => { presences = snap.val() || {}; observed = true; paint(); };
     presence.on('value', onPresence, error => {
