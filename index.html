@@ -9,13 +9,13 @@
   <link rel="apple-touch-icon" href="assets/icon-192.png">
   <link rel="manifest" href="manifest.webmanifest">
   <title>NEXUS · Reinos en equilibrio</title>
-  <link rel="stylesheet" href="styles.css?v=103">
+  <link rel="stylesheet" href="styles.css?v=122">
   <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <script defer src="firebase-config.js?v=103"></script>
-  <script defer src="nexus-core.js?v=103"></script>
-  <script defer src="app.js?v=103"></script>
+  <script defer src="firebase-config.js?v=122"></script>
+  <script defer src="nexus-core.js?v=122"></script>
+  <script defer src="app.js?v=122"></script>
 </head>
 <body>
   <header class="topbar">
@@ -29,10 +29,14 @@
         <img class="hero-logo" src="assets/nexus-logo.jpg" alt="NEXUS: personajes de fantasía enfrentándose en una batalla de energía roja y azul">
         <p class="eyebrow">LA GUERRA DEL NEXUS</p>
         <h1>Tu estrategia. <span>Tu poder. Tu victoria.</span></h1>
-        <p class="muted">Crea una sala privada o únete a tus amigos con un código.</p>
+        <p class="muted">Juega con amigos o encuentra rivales automáticamente.</p>
+        <div class="button-row home-match-actions">
+          <button id="btn-partida-rapida" class="primary" type="button">⚡ Partida rápida</button>
+          <button id="btn-duelo-aleatorio" class="secondary" type="button">⚔ Duelo aleatorio</button>
+        </div>
         <div class="button-row home-actions">
-          <button id="btn-crear-partida" class="primary">Crear partida</button>
-          <button id="btn-unirse-partida" class="secondary">Unirse a partida</button>
+          <button id="btn-crear-partida" class="secondary">Crear sala privada</button>
+          <button id="btn-unirse-partida" class="secondary">Unirse con código</button>
         </div>
         <div class="button-row home-help">
           <button id="btn-reglas" class="secondary">✦ Reglas de las cartas</button>
@@ -41,21 +45,33 @@
         </div>
       </div>
       <div class="notice"><strong>La guerra del Nexus.</strong><p>Cuatro poderes luchan por una energía ancestral capaz de cambiar el destino de los reinos. No siempre vence el más fuerte: vence quien conoce a sus enemigos.</p></div><div class="notice"><strong>Una mesa. Muchas estrategias.</strong><p>Crea una sala privada, comparte el código de seis caracteres y juega con tus amigos. No necesitas crear una cuenta.</p></div>
-      <div id="modal-como-jugar" class="info-modal hidden" role="dialog" aria-modal="true" aria-label="Cómo se juega"><div class="info-modal-card"><button id="cerrar-como-jugar" class="modal-close" aria-label="Cerrar">×</button><p class="eyebrow">GUÍA DE PARTIDA</p><h2>Cómo se juega</h2><ol><li><b>Crear sala:</b> el anfitrión elige el número máximo de jugadores y los puntos necesarios para ganar. Comparte el código de seis caracteres.</li><li><b>Preparación:</b> antes de repartir, se quema una carta boca abajo. Se revela al finalizar la ronda. Cada jugador recibe una carta.</li><li><b>Tu turno:</b> roba una carta; tendrás dos. Elige una para jugar y conserva la otra. Los efectos se resuelven y el turno pasa automáticamente al siguiente jugador.</li><li><b>Objetivos:</b> cuando un efecto pide elegir a alguien, selecciona su nombre en el desplegable. Las cartas que permiten elegir a un protegido, como el Llorón (0), pueden hacerlo.</li><li><b>Eliminación:</b> si un efecto elimina a un jugador, pierde su carta y no participa más en esa ronda. Su nombre queda tachado. Volverá a recibir una carta al empezar la ronda siguiente.</li><li><b>Protección:</b> algunas cartas protegen hasta que comience de nuevo el turno de quien la jugó. Mientras tanto, no se le puede elegir como objetivo.</li><li><b>Final de ronda:</b> si queda un único jugador vivo, gana la ronda. Si se agota el mazo, los jugadores vivos comparan el valor de su carta; gana el valor mayor, aplicando los modificadores especiales. Un empate no da punto.</li><li><b>Puntuación:</b> el ganador de la ronda obtiene un punto. El Llorón puede dar un punto adicional si gana el jugador elegido.</li><li><b>Final de partida:</b> gana quien alcanza primero la puntuación objetivo. Se muestra la clasificación final de todos los participantes.</li></ol><p>Las cartas especiales pueden modificar estas reglas generales; consulta el catálogo para leer cada efecto. Juega con atención: a veces conviene conservar una carta de valor alto y otras veces usar su efecto antes de que sea demasiado tarde.</p></div></div>
+      <div id="modal-como-jugar" class="info-modal hidden" role="dialog" aria-modal="true" aria-label="Cómo se juega"><div class="info-modal-card"><button id="cerrar-como-jugar" class="modal-close" aria-label="Cerrar">×</button><p class="eyebrow">GUÍA DE PARTIDA</p><h2>Cómo se juega</h2><ol><li><b>Crear sala:</b> el anfitrión elige los puntos para ganar y, opcionalmente, un temporizador de 1 o 2 minutos. Comparte el código. Pueden entrar entre 2 y 8 jugadores; cuando estén todos conectados, pulsa Iniciar partida. Con dos jugadores se emplea automáticamente el mazo especial de dos.</li><li><b>Preparación:</b> antes de repartir, se quema una carta boca abajo. Se revela al finalizar la ronda. Cada jugador recibe una carta.</li><li><b>Tu turno:</b> la aplicación roba una segunda carta automáticamente. Elige una de tus dos cartas para jugar y conserva la otra. Los efectos se resuelven y el turno avanza solo.</li><li><b>Objetivos:</b> cuando un efecto pide elegir a alguien, selecciona su nombre en el desplegable. Las cartas que permiten elegir a un protegido, como el Llorón (0), pueden hacerlo.</li><li><b>Eliminación:</b> si un efecto elimina a un jugador, pierde su carta y no participa más en esa ronda. Su nombre queda tachado. Volverá a recibir una carta al empezar la ronda siguiente.</li><li><b>Protección:</b> algunas cartas protegen hasta que comience de nuevo el turno de quien la jugó. Mientras tanto, no se le puede elegir como objetivo.</li><li><b>Final de ronda:</b> si queda un único jugador vivo, gana la ronda. Si se agota el mazo, los jugadores vivos comparan el valor de su carta; gana el valor mayor, aplicando los modificadores especiales. Un empate no da punto.</li><li><b>Puntuación:</b> el ganador de la ronda obtiene un punto. El Llorón puede dar un punto adicional si gana el jugador elegido.</li><li><b>Final de partida:</b> gana quien alcanza primero la puntuación objetivo. Se muestra la clasificación final de todos los participantes.</li></ol><p>Las cartas especiales pueden modificar estas reglas generales; consulta el catálogo para leer cada efecto. Juega con atención: a veces conviene conservar una carta de valor alto y otras veces usar su efecto antes de que sea demasiado tarde.</p></div></div>
     </section>
 
+    <section id="pantalla-emparejamiento" class="screen hidden">
+      <button id="btn-volver-emparejamiento" class="back" type="button">← Volver</button>
+      <div class="panel match-panel">
+        <p class="eyebrow">EMPAREJAMIENTO ONLINE</p>
+        <h2 id="titulo-emparejamiento">Partida rápida</h2>
+        <p id="explicacion-emparejamiento" class="help">Hasta ocho jugadores. La partida comienza 60 segundos después de que entre el segundo. Cada turno dura 1 minuto.</p>
+        <label for="nombre-emparejamiento">Tu nombre</label>
+        <input id="nombre-emparejamiento" maxlength="20" autocomplete="nickname" placeholder="Escribe tu nombre">
+        <button id="btn-buscar-emparejamiento" class="primary full" type="button">Buscar partida</button>
+        <p id="estado-emparejamiento" class="help" role="status" aria-live="polite"></p>
+        <p class="help">Las salas públicas son independientes de las privadas. Puedes cancelar la búsqueda.</p>
+      </div>
+    </section>
     <section id="pantalla-crear" class="screen hidden">
       <button id="btn-volver-inicio-crear" class="back">← Volver</button>
       <div class="panel">
         <p class="eyebrow">NUEVA PARTIDA</p><h2>Preparar la sala</h2>
         <label for="nombre-creador">Tu nombre</label>
         <input id="nombre-creador" maxlength="20" autocomplete="nickname" placeholder="Escribe tu nombre">
-        <label for="numero-jugadores">Número máximo de jugadores</label>
-        <select id="numero-jugadores"><option value="2">2 jugadores</option><option value="3">3 jugadores</option><option value="4" selected>4 jugadores</option><option value="5">5 jugadores</option><option value="6">6 jugadores</option><option value="7">7 jugadores</option><option value="8">8 jugadores</option></select>
-        <label for="temporizador-activo">Límite de tiempo por turno</label><select id="temporizador-activo"><option value="no" selected>Sin límite de tiempo</option><option value="si">Activar: 2 minutos por turno</option></select><p class="help">Con temporizador, cada jugador dispone de 120 segundos. La pausa detiene el reloj para todos.</p>
+        <p class="help">Invita a tus amigos y empezad cuando estéis todos. De 2 a 8 jugadores, sin elegir el aforo. El mazo se adapta al número de participantes.</p>
+        <label for="temporizador-activo">Tiempo por turno</label><select id="temporizador-activo"><option value="no" selected>Sin límite de tiempo</option><option value="60">1 minuto por turno</option><option value="120">2 minutos por turno</option></select><p class="help">El temporizador seleccionado se aplica a todos los jugadores. El anfitrión puede pausar la partida.</p>
         <label for="puntos-objetivo">Puntos para ganar</label>
         <input id="puntos-objetivo" type="number" min="1" max="20" value="5">
-        <p id="explicacion-puntos" class="help">Objetivo predeterminado: 5 puntos para 2–4 jugadores.</p>
+        <p id="explicacion-puntos" class="help">5 puntos de inicio, modificables. Para grupos de 5–8 jugadores puedes elegir 3 si prefieres partidas cortas.</p>
         <button id="btn-generar-partida" class="primary full">Crear sala</button>
         <p id="crear-error" class="form-error hidden" role="alert" aria-live="assertive"></p>
       </div>
@@ -68,36 +84,37 @@
         <label for="nombre-jugador">Tu nombre</label>
         <input id="nombre-jugador" maxlength="20" autocomplete="nickname" placeholder="Escribe tu nombre">
         <label for="codigo-partida">Código de la sala</label>
-        <input id="codigo-partida" maxlength="6" autocapitalize="characters" placeholder="ABC123" class="code-input">
+        <input id="codigo-partida" maxlength="6" autocapitalize="characters" placeholder="ABC123" class="code-input"><p id="aviso-invitacion" class="help hidden" role="status">Enlace de invitación detectado: el código ya está incluido. Solo escribe tu nombre.</p>
         <button id="btn-unirse" class="primary full">Unirse a la sala</button>
       </div>
     </section>
 
     <section id="pantalla-lobby" class="screen hidden">
-      <div class="lobby-head"><div><p class="eyebrow">SALA DE ESPERA</p><h2>La mesa está preparada</h2></div><button id="btn-salir-sala" class="secondary">Salir</button></div>
-      <div class="code-card"><div><small>CÓDIGO DE INVITACIÓN</small><strong id="codigo-sala">------</strong></div><div class="button-row code-actions"><button id="btn-copiar-codigo" class="secondary">Copiar código</button><button id="btn-copiar-enlace" class="secondary">Copiar enlace de invitación</button></div></div>
+      <div class="lobby-head"><div><p class="eyebrow">SALA DE ESPERA</p><h2>La mesa está preparada</h2><p id="tipo-sala-publica" class="public-lobby-type hidden"></p></div><button id="btn-salir-sala" class="secondary">Salir</button></div>
+      <div class="code-card"><div><small>CÓDIGO DE SALA</small><strong id="codigo-sala">------</strong></div><div class="button-row code-actions"><button id="btn-invitar-jugadores" class="primary invite-button" type="button" title="Copia el enlace completo de esta sala">✉ Invitar jugadores</button></div></div><p class="help invite-help">Comparte el enlace copiado. Los invitados solo tendrán que escribir su nombre, sin introducir el código.</p>
       <div class="panel"><div class="section-heading"><h3>Jugadores</h3><span id="estado-lobby" class="pill">0 jugadores</span></div><ul id="lista-jugadores" class="player-list"></ul>
         <p id="estado-partida" class="help">Comparte el código con los demás jugadores. El anfitrión podrá iniciar cuando estén todos listos.</p>
-        <button id="btn-iniciar-partida" class="primary full">Iniciar partida</button>
+        <button id="btn-iniciar-partida" class="primary full">Iniciar partida</button><button id="btn-asumir-anfitrion-lobby" class="secondary full hidden" type="button">Asumir anfitrión</button>
       </div>
     </section>
 
     <section id="pantalla-juego" class="screen hidden">
-      <div class="game-head"><div><p class="eyebrow">PARTIDA EN CURSO</p><h2>El Nexus</h2><p id="temporizador-turno" class="turn-timer hidden">Tiempo restante: 02:00</p></div><div class="button-row game-header-actions"><button id="btn-ver-cartas" class="secondary" type="button">Ver todas las cartas</button><button id="btn-reingreso" class="reentry-toggle" type="button" title="Solo el anfitrión puede cambiar esta opción">Reingresos abiertos</button><button id="btn-pausar" class="secondary hidden">Pausar partida</button><button id="btn-salir-juego" class="secondary">Salir</button></div></div>
+      <div class="game-head"><div><p class="eyebrow">PARTIDA EN CURSO</p><h2>El Nexus</h2><p id="temporizador-turno" class="turn-timer hidden">Tiempo restante: 02:00</p></div><details class="game-tools"><summary>Opciones de partida</summary><div class="button-row game-header-actions"><button id="btn-ver-cartas" class="secondary" type="button">Ver todas las cartas</button><button id="btn-animaciones-juego" class="secondary" type="button" aria-pressed="false">Reducir animaciones</button><button id="btn-reingreso" class="reentry-toggle" type="button" title="Solo el anfitrión puede cambiar esta opción">Reingresos abiertos</button><button id="btn-pausar" class="secondary hidden">Pausar partida</button><button id="btn-asumir-anfitrion-juego" class="secondary hidden" type="button">Asumir anfitrión</button><button id="btn-salir-juego" class="secondary">Salir</button></div></details></div>
       <div id="panel-solicitudes-reingreso" class="panel reentry-requests hidden" aria-live="polite"></div>
       <div class="game-stats"><div><small>RONDA</small><strong id="numero-ronda">1</strong></div><div><small>MAZO</small><strong id="cartas-restantes">0</strong></div><div><small>OBJETIVO</small><strong id="objetivo-puntos">5</strong></div></div>
-      <div class="panel round-counter-panel"><div class="section-heading"><h3>Cartas jugadas en esta ronda</h3><small class="muted">Jugadas / disponibles</small></div><div id="contador-cartas-ronda" class="round-card-counter" aria-live="polite"></div></div>
-      <div class="panel"><div class="hand-heading"><h3>Tu mano</h3><strong id="indicador-turno" class="turn-indicator">Esperando turno</strong></div><p class="help">Roba una carta y juega una carta por turno. Las cartas se muestran por su valor.</p><div id="mi-mano" class="hand"></div><div class="button-row"><button id="btn-robar" class="secondary">Robar carta</button><button id="btn-pasar" class="primary">Terminar turno</button></div><p id="mensaje-turno" class="help"></p></div>
-      <div class="panel"><h3>Jugadores</h3><div id="zona-jugadores" class="players-grid"></div></div>
+      
+      <div id="panel-reaccion-zevran" class="panel zevran-reaction hidden" role="region" aria-live="polite" aria-label="Reacción de Zevran"></div>
+      <div id="panel-mi-mano" class="panel hand-panel"><div class="hand-heading"><h3>Tu mano</h3><strong id="indicador-turno" class="turn-indicator">Esperando turno</strong></div><p class="help">La segunda carta se roba automáticamente cuando te toca. Elige cuál jugar y conserva la otra.</p><div id="mi-mano" class="hand"></div><div class="turn-action-status hand-action-status" aria-live="polite"><strong id="estado-barra">Esperando turno</strong><small id="detalle-barra">La partida indicará qué hacer.</small></div><p id="mensaje-turno" class="help"></p></div>
+      <details class="panel round-counter-panel"><summary>Cartas jugadas en esta ronda <small class="muted">(consultar contador)</small></summary><div id="contador-cartas-ronda" class="round-card-counter" aria-live="polite"></div></details><div class="panel"><h3>Jugadores</h3><div id="zona-jugadores" class="players-grid"></div></div>
       <div class="panel"><div class="section-heading"><h3>Historial de la partida</h3><button id="btn-historial" class="secondary small-button" type="button">Ver historial completo</button></div><div id="cartas-jugadas" class="played-list"></div><ol id="historial-partida" class="event-log"></ol></div>
-      <div id="evento-visual" class="event-overlay hidden" role="status" aria-live="polite"></div><div id="pantalla-final" class="info-modal hidden" role="dialog" aria-modal="true" aria-label="Clasificación final"><div class="info-modal-card final-ranking"><h2>Clasificación final</h2><p id="texto-ganador"></p><ol id="ranking-final"></ol><div id="acciones-finales" class="final-actions"></div></div></div>
+      <div id="evento-visual" class="event-overlay hidden" role="dialog" aria-modal="true" aria-label="Resolución de la jugada"></div><div id="pantalla-final" class="info-modal hidden" role="dialog" aria-modal="true" aria-label="Clasificación final"><div class="info-modal-card final-ranking"><h2>Clasificación final</h2><p id="texto-ganador"></p><ol id="ranking-final"></ol><div id="acciones-finales" class="final-actions"></div></div></div>
       <div id="modal-historial" class="history-modal hidden" role="dialog" aria-modal="true" aria-label="Historial completo"><div class="history-modal-head"><h3>Historial de la partida</h3><button id="cerrar-modal-historial" class="secondary" type="button">Cerrar</button></div><ol id="historial-completo" class="event-log"></ol></div>
     </section>
 
       <div id="modal-carta" class="card-modal hidden" role="dialog" aria-modal="true" aria-label="Detalle de carta"><button id="cerrar-modal-carta" class="modal-close" type="button" aria-label="Cerrar">×</button><div id="contenido-modal-carta"></div></div>
     <div id="modal-reglas" class="info-modal hidden" role="dialog" aria-modal="true" aria-label="Reglas del juego"><div class="info-modal-card rules-catalog"><button id="cerrar-reglas" class="modal-close" aria-label="Cerrar">×</button><p class="eyebrow">GUÍA COMPLETA</p><h2>Reglas de las cartas</h2><p>Pulsa cualquier carta para ampliarla y consultar su efecto. Dentro de la ficha puedes avanzar a la carta anterior o siguiente.</p><div id="catalogo-cartas" class="catalog-grid"></div></div></div>
-    <div id="mensaje-global" class="global-message" role="status" aria-live="polite"></div>
+    <div id="mensaje-global" class="global-message" role="note" aria-live="off"></div><div id="mensaje-flotante" class="message-toast hidden" role="status" aria-live="polite"></div>
   </main>
-  <footer><span>Prototipo privado · No introduzcas datos personales sensibles.</span><span class="app-version">NEXUS · v1.02.1</span></footer>
+  <footer><span>Para jugar entre amigos · Comparte los códigos de sala solo con tu grupo. No uses datos personales sensibles.</span><span class="app-version">NEXUS · v1.22</span></footer>
 </body>
 </html>
