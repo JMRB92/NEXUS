@@ -192,7 +192,7 @@ test('búsqueda sin permisos adicionales y sin mensajes técnicos en la interfaz
  assert.equal(app.includes('El índice de partidas públicas'),false);
  assert.equal(app.includes('Publica el apartado'),false);
  assert.ok(app.includes('No hemos podido conectar con otros jugadores.'));
- assert.ok(html.includes('NEXUS · v1.21'));
+ assert.ok(html.includes('NEXUS · v1.22'));
 });
 
 test('Elowen debe descartarse obligatoriamente cuando hay 5 o 6',()=>{
