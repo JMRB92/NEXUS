@@ -1,0 +1,35 @@
+name: NEXUS amigos — regresión y Firebase Spark
+on:
+  push:
+    branches:
+      - release/nexus-v1-22-amigos
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validar aplicación y 27 cartas
+        run: |
+          node --check app.js
+          node --check nexus-core.js
+          node --check service-worker.js
+          node --check scripts/build-static.mjs
+          node --test tests/*.test.mjs
+          python3 -m json.tool manifest.webmanifest >/dev/null
+          python3 -m json.tool firebase-rules.json >/dev/null
+      - name: Crear versión pública sin herramientas internas
+        run: |
+          node scripts/build-static.mjs
+          test ! -f site-dist/firebase-rules.json
+          test ! -e site-dist/authority
+          test ! -f site-dist/wrangler.toml
+      - name: Comprobar Firebase y los dos modos de emparejamiento
+        run: |
+          node scripts/firebase-smoke.mjs
+          node scripts/matchmaking-smoke.mjs
+      - name: Verificar ocho jugadores simultáneos
+        run: node scripts/eight-player-audit.mjs

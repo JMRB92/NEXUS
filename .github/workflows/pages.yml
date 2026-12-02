@@ -1,0 +1,48 @@
+name: NEXUS — publicación definitiva entre amigos
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: nexus-amigos-production
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validar aplicación y regresiones
+        run: |
+          node --check app.js
+          node --check nexus-core.js
+          node --check service-worker.js
+          node --test tests/*.test.mjs
+      - name: Construir sitio estático
+        run: node scripts/build-static.mjs
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Subir sitio público sin scripts internos
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site-dist
+      - name: Publicar juego definitivo
+        id: deployment
+        uses: actions/deploy-pages@v4
+      - name: Preparar Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Dos navegadores y partida real contra producción
+        env:
+          NEXUS_BROWSER_URL: ${{ steps.deployment.outputs.page_url }}
+        run: node scripts/browser-e2e.mjs
