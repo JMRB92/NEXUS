@@ -18,11 +18,12 @@
   <script defer src="app.js?v=122"></script>
   <style>.nexus-history-link{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;min-height:44px;padding:10px 18px;border-radius:12px;border:1px solid #8a754f;color:inherit;font-weight:650}.nexus-history-link:hover,.nexus-history-link:focus-visible{outline:2px solid #e8c37e;outline-offset:2px}</style>
   <style>.share-app-status:not(:empty){position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2000;max-width:min(90vw,540px);background:#242b36;border:1px solid #c8a667;border-radius:12px;padding:12px 16px;color:#fff;text-align:center;box-shadow:0 6px 20px #0008}</style>
+  <style>.topbar-share-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}.topbar-share-button{font:inherit;font-size:.75rem;line-height:1.2;font-weight:600;min-height:32px;padding:6px 9px;border-radius:9px;color:inherit;background:transparent;border:1px solid #8a754f;white-space:nowrap;cursor:pointer}.topbar-share-button:hover{background:#ffffff12}.topbar-share-button:focus-visible{outline:2px solid #e8c37e;outline-offset:2px}@media(max-width:480px){.topbar-share-actions{gap:5px}.topbar-share-button{font-size:.7rem;padding:5px 7px}}</style>
 </head>
 <body>
   <header class="topbar">
     <div class="brand"><img class="brand-icon" src="assets/icon-192.png" alt="Icono de NEXUS"><div><strong>NEXUS</strong><small>Reinos en equilibrio · Juego multijugador</small></div></div>
-    <div id="estado-conexion" class="connection">Conectando…</div>
+    <div class="topbar-share-actions"><button id="btn-compartir-app" class="topbar-share-button" type="button" aria-label="Compartir aplicación" title="Compartir NEXUS">↗ Compartir</button><div id="estado-conexion" class="connection">Conectando…</div></div>
   </header>
 
   <main class="container">
@@ -44,7 +45,6 @@
           <button id="btn-reglas" class="secondary">✦ Reglas de las cartas</button>
           <button id="btn-como-jugar" class="secondary">Cómo se juega</button>
           <a class="secondary nexus-history-link" href="historia.html">📖 Historia de NEXUS</a>
-          <button id="btn-compartir-app" class="secondary" type="button">↗ Compartir aplicación</button>
           <button id="btn-ultimo-resultado" class="secondary hidden" type="button">Último resultado</button>
         </div>
       </div>
