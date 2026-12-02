@@ -131,7 +131,8 @@
       ".read": "auth != null",
       "$uid": {
         "$session": {
-          ".write": "auth != null && auth.uid === $uid && $session.matches(/^[a-f0-9]{32}$/) && (!newData.exists() || (newData.hasChildren(['lastSeen','inGame']) && newData.child('lastSeen').isNumber() && newData.child('lastSeen').val() >= now - 90000 && newData.child('lastSeen').val() <= now + 15000 && newData.child('inGame').isString() && (newData.child('inGame').val() === '' || newData.child('inGame').val().matches(/^[a-f0-9]{32}$/))))"
+          ".write": "auth != null && auth.uid === $uid && $session.length === 32 && (!newData.exists() || (newData.child('lastSeen').isNumber() && newData.child('inGame').isString()))",
+          ".validate": "newData.hasChildren(['lastSeen','inGame']) && newData.child('lastSeen').val() >= now - 90000 && newData.child('lastSeen').val() <= now + 15000 && (newData.child('inGame').val() === '' || newData.child('inGame').val().length === 32)"
         }
       }
     }
