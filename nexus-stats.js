@@ -85,9 +85,14 @@
     try {
       const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(window.FIREBASE_CONFIG);
       database = app.database();
-      database.ref('estadisticasGlobales').on('value', snap => {
-        totals=snap.val()||{};paint();
-      }, () => {totals={};paint();});
+      for (const [field, key] of [['jugadoresTotales','jugadoresTotales'], ['salasCreadas','salasCreadas']]) {
+        database.ref('estadisticasGlobales/'+field).on('value', snap => {
+          totals[key]=snap.val();paint();
+        }, error => {
+          delete totals[key];paint();
+          console.warn('NEXUS: lectura de contador no autorizada',field,error?.code||error);
+        });
+      }
       database.ref('estadisticasPresencia').on('value', snap => {
         presences=snap.val()||{};observed=true;paint();
       }, () => {observed=false;presences={};paint();});
