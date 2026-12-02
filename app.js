@@ -352,6 +352,7 @@
     user=cred.user; return user;
   }
   function detach() {
+    window.NexusStats?.leaveRoom();
     if(roomRef && roomCallback) roomRef.off("value",roomCallback);
     roomRef=null; roomCallback=null;
     lastRenderedHistoryKey=''; lastHandKey=''; lastFinalKey=''; lastPlayersRenderKey=''; lastPlayedCardsKey='';
@@ -522,6 +523,7 @@
         say('No puedes volver a entrar: el anfitrión ha bloqueado tu reingreso.');return;
       }
       room=data;room.codigo=code;
+      window.NexusStats?.observeRoom(code,data);
       // Si una segunda pestaña de este usuario sigue conectada, puede reparar
       // el falso «desconectado» causado por el cierre de la primera pestaña.
       if(realtimeConnected && data.jugadores?.[user?.uid]?.conectado===false &&
@@ -1444,7 +1446,8 @@
       // /salas/CODIGO. Nunca se cambia por set() a ciegas: evita colisiones.
       for(let i=0;i<(options.candidateCode?1:10)&&!createdCode;i++) {
         const candidate=options.candidateCode||randomCode(),ref=db.ref(`salas/${candidate}`);
-        const data={codigo:candidate,creadorUid:user.uid,versionCreacion:'1.22',tipoSala:publicMode||'privada',numeroPartida:1,maxJugadores:publicMode==='duelo'?2:Core.MAX_PLAYERS,puntosObjetivo:target,temporizadorActivo:timerOn,duracionTurnoMs:turnDuration,reingresoAbierto:true,estado:'esperando',creadaEn:firebase.database.ServerValue.TIMESTAMP,asientos:{'1':{uid:user.uid,creadaEn:firebase.database.ServerValue.TIMESTAMP}},nombresReservados:{[Core.nameKey(name)]:{uid:user.uid,creadaEn:firebase.database.ServerValue.TIMESTAMP}},jugadores:{[user.uid]:{uid:user.uid,nombre:name,conectado:true,slot:'1',unidoEn:firebase.database.ServerValue.TIMESTAMP}}};
+        const statsId=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+        const data={codigo:candidate,statsId,creadorUid:user.uid,versionCreacion:'1.22',tipoSala:publicMode||'privada',numeroPartida:1,maxJugadores:publicMode==='duelo'?2:Core.MAX_PLAYERS,puntosObjetivo:target,temporizadorActivo:timerOn,duracionTurnoMs:turnDuration,reingresoAbierto:true,estado:'esperando',creadaEn:firebase.database.ServerValue.TIMESTAMP,asientos:{'1':{uid:user.uid,creadaEn:firebase.database.ServerValue.TIMESTAMP}},nombresReservados:{[Core.nameKey(name)]:{uid:user.uid,creadaEn:firebase.database.ServerValue.TIMESTAMP}},jugadores:{[user.uid]:{uid:user.uid,nombre:name,conectado:true,slot:'1',unidoEn:firebase.database.ServerValue.TIMESTAMP}}};
         stage=`transacción en /salas/${candidate}`;
         const claim=await ref.transaction(previous=>previous===null?data:undefined,undefined,false);
         if(claim.committed)createdCode=candidate;
