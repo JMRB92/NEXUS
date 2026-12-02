@@ -14,15 +14,15 @@ test('conserva reglas de salas sin abrir lectura de manos o partidas privadas', 
 
 test('lectura de estadísticas históricas únicamente con autenticación', () => {
   assert.equal(rules.estadisticasGlobales.salasCreadas['.read'], 'auth != null');
-  assert.equal(rules.estadisticasGlobales.jugadoresTotales['.read'], 'auth != null');
+  assert.equal(rules.estadisticasJugadores['.read'], 'auth != null');
   assert.equal(rules.estadisticasPresencia['.read'], 'auth != null');
-  assert.equal(rules.estadisticasJugadores.$uid['.read'], 'auth != null && auth.uid === $uid');
+  assert.equal(rules.estadisticasJugadores.$uid['.write'].includes('auth.uid === $uid'), true);
 });
 
 test('registro de jugador único exige identidad y marcador individual', () => {
-  assert.ok(rules.estadisticasGlobales.jugadoresTotales['.write'].includes("estadisticasJugadores"));
+  assert.equal(Object.hasOwn(rules.estadisticasGlobales, 'jugadoresTotales'), false);
   assert.ok(rules.estadisticasJugadores.$uid['.write'].includes('!data.exists()'));
-  assert.ok(stats.includes('ServerValue.increment(1)'));
+  assert.ok(stats.includes('await marker.set(true)'));
 });
 
 test('presencia: cada usuario solo puede modificar su propio registro', () => {
