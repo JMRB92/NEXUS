@@ -35,6 +35,8 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: site-dist
+      - name: Esperar a que GitHub registre el artefacto de Pages
+        run: sleep 20
       - name: Publicar juego definitivo
         id: deployment
         uses: actions/deploy-pages@v4
