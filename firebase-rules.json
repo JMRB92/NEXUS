@@ -85,16 +85,16 @@
     },
     "estadisticasGlobales": {
       "salasCreadas": {
-        ".read": false,
+        ".read": "auth != null",
         ".write": "auth != null && newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
       },
       "partidasFinalizadas": {
         ".read": false,
         ".write": "auth != null && newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
       },
-      ".read": "auth != null",
       "jugadoresTotales": {
-        ".write": "auth != null && !root.child('estadisticasJugadores').child(auth.uid).exists() && newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
+        ".write": "auth != null && !root.child('estadisticasJugadores').child(auth.uid).exists() && newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1",
+        ".read": "auth != null"
       }
     },
     "eventosContabilizados": {
