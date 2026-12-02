@@ -5,7 +5,7 @@ import {join} from 'node:path';
 const target='site-dist';
 rmSync(target,{force:true,recursive:true});
 mkdirSync(target,{recursive:true});
-for(const f of ['index.html','historia.html','app.js','nexus-core.js','styles.css','firebase-config.js',
+for(const f of ['index.html','historia.html','app.js','nexus-core.js','nexus-stats.js','styles.css','firebase-config.js',
                'manifest.webmanifest','service-worker.js']){
   if(!existsSync(f))throw Error('Falta el recurso '+f);
   cpSync(f,join(target,f));
