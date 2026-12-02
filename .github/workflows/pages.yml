@@ -22,6 +22,7 @@ jobs:
       - name: Validar aplicación y regresiones
         run: |
           node --check app.js
+          node --check nexus-stats.js
           node --check nexus-core.js
           node --check service-worker.js
           node --test tests/*.test.mjs
