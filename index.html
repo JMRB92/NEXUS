@@ -15,10 +15,12 @@
   <script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script defer src="firebase-config.js?v=122"></script>
   <script defer src="nexus-core.js?v=122"></script>
-  <script defer src="app.js?v=122"></script>
+  <script defer src="nexus-stats.js?v=123"></script>
+  <script defer src="app.js?v=123"></script>
   <style>.nexus-history-link{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;min-height:44px;padding:10px 18px;border-radius:12px;border:1px solid #8a754f;color:inherit;font-weight:650}.nexus-history-link:hover,.nexus-history-link:focus-visible{outline:2px solid #e8c37e;outline-offset:2px}</style>
   <style>.share-app-status:not(:empty){position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2000;max-width:min(90vw,540px);background:#242b36;border:1px solid #c8a667;border-radius:12px;padding:12px 16px;color:#fff;text-align:center;box-shadow:0 6px 20px #0008}</style>
   <style>.topbar-share-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}.topbar-share-button{font:inherit;font-size:.75rem;line-height:1.2;font-weight:600;min-height:32px;padding:6px 9px;border-radius:9px;color:inherit;background:transparent;border:1px solid #8a754f;white-space:nowrap;cursor:pointer}.topbar-share-button:hover{background:#ffffff12}.topbar-share-button:focus-visible{outline:2px solid #e8c37e;outline-offset:2px}@media(max-width:480px){.topbar-share-actions{gap:5px}.topbar-share-button{font-size:.7rem;padding:5px 7px}}</style>
+<style>.nexus-footer-metrics{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 14px;font-size:.73rem;line-height:1.55}.nexus-footer-metrics b{font-variant-numeric:tabular-nums;color:inherit}.nexus-footer-metrics span{white-space:nowrap}@media(max-width:600px){.nexus-footer-metrics{gap:4px 11px;font-size:.7rem}.nexus-footer-metrics .app-version{width:100%;text-align:center}}</style>
 </head>
 <body>
   <header class="topbar">
@@ -120,7 +122,7 @@
     <div id="mensaje-global" class="global-message" role="note" aria-live="off"></div><div id="mensaje-flotante" class="message-toast hidden" role="status" aria-live="polite"></div>
   </main>
   <p id="estado-compartir-app" class="share-app-status" role="status" aria-live="polite"></p>
-  <footer><span>Para jugar entre amigos · Comparte los códigos de sala solo con tu grupo. No uses datos personales sensibles.</span><span class="app-version">NEXUS · v1.22</span></footer>
+  <footer><span>Para jugar entre amigos · Comparte los códigos de sala solo con tu grupo. No uses datos personales sensibles.</span><div class="nexus-footer-metrics" aria-label="Estadísticas de NEXUS"><span class="app-version">NEXUS · v1.23</span><span title="Identidades anónimas distintas registradas">👥 Jugadores: <b id="nexus-stat-jugadores">—</b></span><span title="Jugadores conectados durante los últimos 90 segundos">🟢 Activos: <b id="nexus-stat-activos">—</b></span><span title="Partidas en curso con al menos un jugador conectado">⚔ En juego: <b id="nexus-stat-salas">—</b></span><span title="Total histórico de salas creadas">🎮 Partidas: <b id="nexus-stat-partidas">—</b></span></div></footer>
   <script>
   (() => {
     'use strict';
