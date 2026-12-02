@@ -93,7 +93,7 @@
         ".write": "auth != null && newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
       },
       "jugadoresTotales": {
-        ".write": "auth != null && !root.child('estadisticasJugadores').child(auth.uid).exists() && newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1",
+        ".write": "auth != null && newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1",
         ".read": "auth != null"
       }
     },
