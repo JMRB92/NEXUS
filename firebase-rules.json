@@ -91,6 +91,10 @@
       "partidasFinalizadas": {
         ".read": "auth != null",
         ".write": "auth != null && newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
+      },
+      "jugadoresTotales": {
+        ".read": "auth != null",
+        ".write": "auth != null && !root.child('estadisticasJugadores').child(auth.uid).exists() && newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
       }
     },
     "eventosContabilizados": {
@@ -115,6 +119,20 @@
       "$code": {
         ".read": "auth != null && root.child('salas').child($code).child('creadorUid').val() === auth.uid",
         ".write": "auth != null && !data.exists() && newData.val() === auth.uid && root.child('salas').child($code).child('creadorUid').val() === auth.uid"
+      }
+    },
+    "estadisticasJugadores": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.val() === true"
+      }
+    },
+    "estadisticasPresencia": {
+      ".read": "auth != null",
+      "$uid": {
+        "$session": {
+          ".write": "auth != null && auth.uid === $uid && (!newData.exists() || (newData.hasChildren(['lastSeen','inGame']) && newData.child('lastSeen').isNumber() && newData.child('lastSeen').val() >= now - 90000 && newData.child('lastSeen').val() <= now + 15000 && newData.child('inGame').isString()))"
+        }
       }
     }
   }
