@@ -17,6 +17,7 @@
   <script defer src="nexus-core.js?v=122"></script>
   <script defer src="app.js?v=122"></script>
   <style>.nexus-history-link{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;min-height:44px;padding:10px 18px;border-radius:12px;border:1px solid #8a754f;color:inherit;font-weight:650}.nexus-history-link:hover,.nexus-history-link:focus-visible{outline:2px solid #e8c37e;outline-offset:2px}</style>
+  <style>.share-app-status:not(:empty){position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2000;max-width:min(90vw,540px);background:#242b36;border:1px solid #c8a667;border-radius:12px;padding:12px 16px;color:#fff;text-align:center;box-shadow:0 6px 20px #0008}</style>
 </head>
 <body>
   <header class="topbar">
@@ -43,6 +44,7 @@
           <button id="btn-reglas" class="secondary">✦ Reglas de las cartas</button>
           <button id="btn-como-jugar" class="secondary">Cómo se juega</button>
           <a class="secondary nexus-history-link" href="historia.html">📖 Historia de NEXUS</a>
+          <button id="btn-compartir-app" class="secondary" type="button">↗ Compartir aplicación</button>
           <button id="btn-ultimo-resultado" class="secondary hidden" type="button">Último resultado</button>
         </div>
       </div>
@@ -117,6 +119,46 @@
     <div id="modal-reglas" class="info-modal hidden" role="dialog" aria-modal="true" aria-label="Reglas del juego"><div class="info-modal-card rules-catalog"><button id="cerrar-reglas" class="modal-close" aria-label="Cerrar">×</button><p class="eyebrow">GUÍA COMPLETA</p><h2>Reglas de las cartas</h2><p>Pulsa cualquier carta para ampliarla y consultar su efecto. Dentro de la ficha puedes avanzar a la carta anterior o siguiente.</p><div id="catalogo-cartas" class="catalog-grid"></div></div></div>
     <div id="mensaje-global" class="global-message" role="note" aria-live="off"></div><div id="mensaje-flotante" class="message-toast hidden" role="status" aria-live="polite"></div>
   </main>
+  <p id="estado-compartir-app" class="share-app-status" role="status" aria-live="polite"></p>
   <footer><span>Para jugar entre amigos · Comparte los códigos de sala solo con tu grupo. No uses datos personales sensibles.</span><span class="app-version">NEXUS · v1.22</span></footer>
+  <script>
+  (() => {
+    'use strict';
+    const button = document.getElementById('btn-compartir-app');
+    if (!button) return;
+    const url = new URL('./', window.location.href).href;
+    const title = 'NEXUS · Reinos en equilibrio';
+    const text = '¡Juega a NEXUS conmigo! Un juego de cartas para disfrutar entre amigos.';
+    const status = document.getElementById('estado-compartir-app');
+    let clearStatusTimeout;
+    function inform(message) {
+      status.textContent = message;
+      clearTimeout(clearStatusTimeout);
+      clearStatusTimeout = setTimeout(() => { status.textContent = ''; }, 4500);
+    }
+    button.addEventListener('click', async () => {
+      try {
+        if (typeof navigator.share === 'function') {
+          try {
+            await navigator.share({ title, text, url });
+            inform('Aplicación compartida.');
+            return;
+          } catch (error) {
+            if (error?.name === 'AbortError') return;
+            // Si el menú nativo no está disponible, probar el portapapeles.
+          }
+        }
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(url);
+          inform('Enlace copiado. Ya puedes enviarlo por WhatsApp u otra aplicación.');
+          return;
+        }
+      } catch (_) {
+        // Portapapeles no disponible: permitir copiar el enlace manualmente.
+      }
+      window.prompt('Copia este enlace para compartir NEXUS:', url);
+    });
+  })();
+  </script>
 </body>
 </html>
