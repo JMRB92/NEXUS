@@ -127,8 +127,7 @@
       ".read": "auth != null",
       "$uid": {
         "$session": {
-          ".write": "auth != null && auth.uid === $uid",
-          ".validate": "newData.hasChildren(['lastSeen','inGame']) && newData.child('lastSeen').isNumber() && newData.child('inGame').isString() && newData.child('inGame').val().length <= 32"
+          ".write": "auth != null && auth.uid === $uid && (!newData.exists() || (newData.child('lastSeen').isNumber() && newData.child('inGame').isString()))"
         }
       }
     }
