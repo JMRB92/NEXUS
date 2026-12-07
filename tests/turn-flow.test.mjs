@@ -100,7 +100,8 @@ test('inicio sin botón de efectos y sala con un único botón Invitar jugadores
   assert.ok(!html.includes('id="btn-copiar-enlace"'));
   assert.ok(html.includes('id="aviso-invitacion"'));
   assert.ok(app.includes("url.searchParams.set('sala',code)"));
-  assert.ok(app.includes("navigator.clipboard.writeText(url)"));
+  assert.ok(app.includes("navigator.clipboard.writeText(code)"));
+  assert.ok(app.includes("window.NexusShare.open("));
   assert.ok(app.includes("addEventListener('click',invitePlayers)"));
   assert.ok(css.includes('#btn-invitar-jugadores.invite-button'));
 });
