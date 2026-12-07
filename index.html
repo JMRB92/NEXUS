@@ -97,7 +97,7 @@
 
     <section id="pantalla-lobby" class="screen hidden">
       <div class="lobby-head"><div><p class="eyebrow">SALA DE ESPERA</p><h2>La mesa está preparada</h2><p id="tipo-sala-publica" class="public-lobby-type hidden"></p></div><button id="btn-salir-sala" class="secondary">Salir</button></div>
-      <div class="code-card"><div><small>CÓDIGO DE SALA</small><strong id="codigo-sala">------</strong></div><div class="button-row code-actions"><button id="btn-invitar-jugadores" class="primary invite-button" type="button" title="Copia el enlace completo de esta sala">✉ Invitar jugadores</button></div></div><p class="help invite-help">Comparte el enlace copiado. Los invitados solo tendrán que escribir su nombre, sin introducir el código.</p>
+      <div class="code-card"><div><small>CÓDIGO DE SALA</small><button id="codigo-sala" class="room-code-copy" type="button" aria-label="Copiar código de sala" title="Pulsa para copiar el código">------</button></div><div class="button-row code-actions"><button id="btn-invitar-jugadores" class="primary invite-button" type="button" title="Compartir invitación de sala">↗ Compartir sala</button></div></div><p class="help invite-help">Pulsa el código para copiarlo o comparte la invitación directamente con tus amigos.</p>
       <div class="panel"><div class="section-heading"><h3>Jugadores</h3><span id="estado-lobby" class="pill">0 jugadores</span></div><ul id="lista-jugadores" class="player-list"></ul>
         <p id="estado-partida" class="help">Comparte el código con los demás jugadores. El anfitrión podrá iniciar cuando estén todos listos.</p>
         <button id="btn-iniciar-partida" class="primary full">Iniciar partida</button><button id="btn-asumir-anfitrion-lobby" class="secondary full hidden" type="button">Asumir anfitrión</button>
@@ -121,45 +121,81 @@
     <div id="modal-reglas" class="info-modal hidden" role="dialog" aria-modal="true" aria-label="Reglas del juego"><div class="info-modal-card rules-catalog"><button id="cerrar-reglas" class="modal-close" aria-label="Cerrar">×</button><p class="eyebrow">GUÍA COMPLETA</p><h2>Reglas de las cartas</h2><p>Pulsa cualquier carta para ampliarla y consultar su efecto. Dentro de la ficha puedes avanzar a la carta anterior o siguiente.</p><div id="catalogo-cartas" class="catalog-grid"></div></div></div>
     <div id="mensaje-global" class="global-message" role="note" aria-live="off"></div><div id="mensaje-flotante" class="message-toast hidden" role="status" aria-live="polite"></div>
   </main>
+  <div id="nexus-share-modal" class="nexus-share-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="nexus-share-title">
+    <div class="nexus-share-panel">
+      <div class="nexus-share-heading"><h2 id="nexus-share-title">Compartir NEXUS</h2><button id="nexus-share-close" class="secondary" type="button" aria-label="Cerrar opciones de compartir">×</button></div>
+      <p id="nexus-share-description" class="help">Elige dónde quieres compartir.</p>
+      <div class="nexus-share-options">
+        <button id="nexus-share-whatsapp" class="secondary" type="button">💬 WhatsApp</button>
+        <button id="nexus-share-instagram" class="secondary" type="button">📸 Instagram</button>
+        <button id="nexus-share-native" class="secondary" type="button">↗ Otras aplicaciones</button>
+      </div>
+      <p class="help">Instagram permite compartir mediante el menú del móvil cuando la aplicación y el navegador lo admiten. No se copiará nada automáticamente.</p>
+    </div>
+  </div>
   <p id="estado-compartir-app" class="share-app-status" role="status" aria-live="polite"></p>
   <footer><span>Para jugar entre amigos · Comparte los códigos de sala solo con tu grupo. No uses datos personales sensibles.</span><div class="nexus-footer-metrics" aria-label="Estadísticas de NEXUS"><span class="app-version">NEXUS · v1.23</span><span title="Identidades anónimas distintas registradas">👥 Jugadores: <b id="nexus-stat-jugadores">—</b></span><span title="Jugadores conectados durante los últimos 90 segundos">🟢 Activos: <b id="nexus-stat-activos">—</b></span><span title="Partidas en curso con al menos un jugador conectado">⚔ En juego: <b id="nexus-stat-salas">—</b></span><span title="Total histórico de salas creadas">🎮 Partidas: <b id="nexus-stat-partidas">—</b></span></div></footer>
   <script>
   (() => {
     'use strict';
-    const button = document.getElementById('btn-compartir-app');
-    if (!button) return;
-    const url = new URL('./', window.location.href).href;
-    const title = 'NEXUS · Reinos en equilibrio';
-    const text = '¡Juega a NEXUS conmigo! Un juego de cartas para disfrutar entre amigos.';
-    const status = document.getElementById('estado-compartir-app');
-    let clearStatusTimeout;
+    const modal=document.getElementById('nexus-share-modal');
+    const status=document.getElementById('estado-compartir-app');
+    const description=document.getElementById('nexus-share-description');
+    const title=document.getElementById('nexus-share-title');
+    let payload=null, clearStatusTimeout;
     function inform(message) {
-      status.textContent = message;
+      status.textContent=message;
       clearTimeout(clearStatusTimeout);
-      clearStatusTimeout = setTimeout(() => { status.textContent = ''; }, 4500);
+      clearStatusTimeout=setTimeout(()=>{status.textContent='';},4500);
     }
-    button.addEventListener('click', async () => {
-      try {
-        if (typeof navigator.share === 'function') {
-          try {
-            await navigator.share({ title, text, url });
-            inform('Aplicación compartida.');
-            return;
-          } catch (error) {
-            if (error?.name === 'AbortError') return;
-            // Si el menú nativo no está disponible, probar el portapapeles.
-          }
-        }
-        if (navigator.clipboard?.writeText) {
-          await navigator.clipboard.writeText(url);
-          inform('Enlace copiado. Ya puedes enviarlo por WhatsApp u otra aplicación.');
-          return;
-        }
-      } catch (_) {
-        // Portapapeles no disponible: permitir copiar el enlace manualmente.
+    function close(){
+      modal.classList.add('hidden');
+      payload=null;
+    }
+    function open(options) {
+      payload=options;
+      title.textContent=options?.isRoom?'Compartir esta sala':'Compartir NEXUS';
+      description.textContent=options?.isRoom
+        ? 'Elige dónde enviar la invitación. El enlace abre directamente esta sala.'
+        : 'Elige dónde enviar el enlace del juego.';
+      modal.classList.remove('hidden');
+      document.getElementById('nexus-share-whatsapp').focus();
+    }
+    async function nativeShare(platform) {
+      if(!payload)return;
+      if(typeof navigator.share!=='function'){
+        inform(platform==='instagram'
+          ? 'Para enviar la invitación por Instagram, abre NEXUS en el móvil y utiliza Compartir desde un navegador compatible.'
+          : 'El menú de compartir no está disponible en este navegador.');
+        return;
       }
-      window.prompt('Copia este enlace para compartir NEXUS:', url);
+      const data={title:payload.title,text:payload.text,url:payload.url};
+      try {
+        await navigator.share(data);
+        close();
+      } catch(error) {
+        if(error?.name!=='AbortError')inform('El navegador no ha podido abrir el menú para compartir.');
+      }
+    }
+    document.getElementById('btn-compartir-app').addEventListener('click',()=>open({
+      title:'NEXUS · Reinos en equilibrio',
+      text:'¡Juega a NEXUS conmigo! Un juego de cartas para disfrutar entre amigos.',
+      url:new URL('./',window.location.href).href,
+      isRoom:false
+    }));
+    document.getElementById('nexus-share-whatsapp').addEventListener('click',()=>{
+      if(!payload)return;
+      const message=[payload.text,payload.url].filter(Boolean).join(' ');
+      const url='https://api.whatsapp.com/send?text='+encodeURIComponent(message);
+      close();
+      window.open(url,'_blank','noopener,noreferrer');
     });
+    document.getElementById('nexus-share-instagram').addEventListener('click',()=>nativeShare('instagram'));
+    document.getElementById('nexus-share-native').addEventListener('click',()=>nativeShare('native'));
+    document.getElementById('nexus-share-close').addEventListener('click',close);
+    modal.addEventListener('click',event=>{if(event.target===modal)close();});
+    document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!modal.classList.contains('hidden'))close();});
+    window.NexusShare={open};
   })();
   </script>
 </body>
