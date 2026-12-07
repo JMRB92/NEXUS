@@ -289,3 +289,15 @@ html[data-motion="reduce"] *,html[data-motion="reduce"] *::before,html[data-moti
   #pantalla-inicio .home-match-actions{grid-template-columns:1fr;margin-top:16px}
   #pantalla-inicio .home-match-actions button{min-height:52px}
 }
+
+/* NEXUS — compartir explícitamente y copiar solo tocando el código */
+.room-code-copy{font-family:Cinzel,serif;font-size:30px;letter-spacing:7px;font-weight:800;color:var(--gold2);background:transparent;border:1px dashed transparent;padding:2px 6px;margin-left:-6px;max-width:100%;overflow-wrap:anywhere}
+.room-code-copy:hover,.room-code-copy:focus-visible{border-color:var(--gold);outline-offset:3px}
+.nexus-share-backdrop{position:fixed;inset:0;z-index:2100;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px}
+.nexus-share-panel{width:min(100%,420px);background:#201c18;color:var(--text);border:1px solid #806c4c;box-shadow:0 12px 50px #000b;border-radius:16px;padding:22px}
+.nexus-share-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.nexus-share-heading h2{font-family:Cinzel,serif;color:var(--gold2);font-size:20px;margin:0}
+.nexus-share-heading button{padding:7px 12px}
+.nexus-share-options{display:grid;grid-template-columns:1fr;gap:10px;margin:18px 0}
+.nexus-share-options button{text-align:left;padding:14px 16px}
+@media (max-width:480px){.code-card{flex-wrap:wrap;padding:16px}.room-code-copy{font-size:26px}.nexus-share-panel{padding:17px}}
