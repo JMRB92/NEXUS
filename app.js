@@ -1189,23 +1189,32 @@
     url.searchParams.set('sala',code);
     return url.href;
   }
-  async function invitePlayers(){
-    const button=$('btn-invitar-jugadores');
-    if(button?.disabled)return;
-    try{
+  function invitePlayers() {
+    try {
       const url=roomInviteUrl();
-      if(button)button.disabled=true;
-      try{
-        await navigator.clipboard.writeText(url);
-        say('Enlace completo copiado. Compártelo con tus amigos: solo tendrán que escribir su nombre.');
-      }catch(error){
-        // El portapapeles puede estar deshabilitado por permisos del navegador.
-        // No afirmar que se copió cuando hubo un error real.
-        window.prompt('Copia este enlace para invitar a tus amigos:',url);
-        say('El navegador no permitió copiar automáticamente. Selecciona y copia el enlace mostrado.');
-      }
-    }catch(error){fail('No se pudo preparar la invitación',error);}
-    finally{if(button)button.disabled=false;}
+      if(typeof window.NexusShare?.open!=='function')
+        throw new Error('Las opciones para compartir no están disponibles. Actualiza la página.');
+      window.NexusShare.open({
+        title:'NEXUS · Invitación a sala',
+        text:'¡Únete a mi partida de NEXUS! Entra directamente en nuestra sala:',
+        url,
+        isRoom:true
+      });
+    } catch(error) { fail('No se pudo preparar la invitación',error); }
+  }
+  async function copyRoomCode(){
+    const code=String(currentCode||room?.codigo||'').toUpperCase();
+    if(!/^[A-HJ-NP-Z2-9]{6}$/.test(code)){
+      say('No hay un código de sala disponible para copiar.');
+      return;
+    }
+    try {
+      if(!navigator.clipboard?.writeText)throw new Error('Portapapeles no disponible');
+      await navigator.clipboard.writeText(code);
+      say('Código de sala copiado: '+code);
+    } catch(error) {
+      window.prompt('Copia este código de sala:',code);
+    }
   }
 
   function showHandCardActions(index) {
@@ -2344,6 +2353,7 @@
     $("btn-unirse").addEventListener("click",joinRoom);
     $("codigo-partida").addEventListener("input",e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);});
     $('btn-invitar-jugadores')?.addEventListener('click',invitePlayers);
+    $('codigo-sala')?.addEventListener('click',copyRoomCode);
     $("btn-reingreso")?.addEventListener("click",toggleReentry);
     const invitedCode=new URLSearchParams(window.location.search).get('sala');if(invitedCode&&/^[A-HJ-NP-Z2-9]{6}$/i.test(invitedCode)){$('codigo-partida').value=invitedCode.toUpperCase();$('aviso-invitacion')?.classList.remove('hidden');showScreen('pantalla-unirse');window.setTimeout(()=>$('nombre-jugador')?.focus(),0);}
     $("btn-salir-sala").addEventListener("click",()=>{if(window.confirm("¿Quieres salir de esta sala?"))leaveRoom();});
