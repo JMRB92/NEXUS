@@ -4,6 +4,8 @@
   "use strict";
   const $ = id => document.getElementById(id);
   const config = window.FIREBASE_CONFIG;
+  // Claves locales independientes del resto de aplicaciones del mismo origen.
+  const STORAGE_PREFIX='nexus.production.';
   const screens = ["pantalla-inicio","pantalla-emparejamiento","pantalla-crear","pantalla-unirse","pantalla-lobby","pantalla-juego"];
   let auth, db, user = null, currentCode = null, roomRef = null, roomCallback = null, statsRef = null, statsCallback = null;
   let room = null, selectedCard = null, busy = false, playCardBusy = false, endTurnBusy = false;
@@ -66,7 +68,7 @@
     if(!el)return;
     el.textContent=message;el.classList.toggle('hidden',!message);
   }
-  const CONFIRMED_CREATE_KEY='nexus.ultimaCreacionConfirmadaV103';
+  const CONFIRMED_CREATE_KEY=STORAGE_PREFIX+'ultimaCreacionConfirmadaV103';
   function checkLocalCooldown(){
     let last=0;
     try{last=Number(localStorage.getItem(CONFIRMED_CREATE_KEY)||0);}catch(_){}
@@ -77,7 +79,7 @@
   }
 
   // Preferencia local + respeto a la accesibilidad configurada en el sistema.
-  const MOTION_KEY='nexus.reducirAnimaciones';
+  const MOTION_KEY=STORAGE_PREFIX+'reducirAnimaciones';
   let motionPref=false;
   function initMotion(){
     try{motionPref=localStorage.getItem(MOTION_KEY)==='si';}catch(_){}
@@ -475,7 +477,7 @@
     cancelPendingReentry();
     ++autoResumeEpoch;
     detach(); const listenEpoch=++roomNavigationEpoch; currentCode=code; roomRef=db.ref(`salas/${code}`);
-    try{localStorage.setItem('nexus.ultimaSala',code);}catch(_){}
+    try{localStorage.setItem(STORAGE_PREFIX+'ultimaSala',code);}catch(_){}
     roomCallback=snap=>{
       if(listenEpoch!==roomNavigationEpoch || currentCode!==code)return;
       if(!snap.exists()){
@@ -488,7 +490,7 @@
       const data=snap.val();
       if(isPublicMode(data.tipoSala)&&data.estado==='cerrada'){
         detach();room=null;currentCode=null;
-        try{localStorage.removeItem('nexus.ultimaSala');}catch(_){}
+        try{localStorage.removeItem(STORAGE_PREFIX+'ultimaSala');}catch(_){}
         showScreen('pantalla-inicio');
         say('La sala pública se ha cerrado. Puedes buscar otra partida.');
         return;
@@ -933,13 +935,13 @@
     }catch(e){if(isGameContextCurrent(actionContext))fail('No se pudo pausar/reanudar la partida',e);}
   }
   function readSavedResult(code) {
-    try { const raw=localStorage.getItem(`nexus.resultado.${code}`); return raw?JSON.parse(raw):null; }
+    try { const raw=localStorage.getItem(`${STORAGE_PREFIX}resultado.${code}`); return raw?JSON.parse(raw):null; }
     catch(e){return null;}
   }
   function saveResult(result) {
     try {
       localStorage.setItem(`nexus.resultado.${result.code}`,JSON.stringify(result));
-      localStorage.setItem('nexus.ultimoResultado',JSON.stringify(result));
+      localStorage.setItem(STORAGE_PREFIX+'ultimoResultado',JSON.stringify(result));
     }catch(e){console.warn('No se pudo guardar el resultado local',e);}
   }
   function buildResult(game) {
@@ -1641,7 +1643,7 @@
     $('explicacion-emparejamiento').textContent=duel
       ?'Encuentra un rival y comienza automáticamente un duelo 1 contra 1 con el mazo especial. Cada turno dura 1 minuto.'
       :'Se buscan entre 2 y 8 jugadores. Cuando entra el segundo comienza una cuenta atrás de 60 segundos. Cada turno dura 1 minuto.';
-    let saved='';try{saved=localStorage.getItem('nexus.nombrePublico')||'';}catch(_){}
+    let saved='';try{saved=localStorage.getItem(STORAGE_PREFIX+'nombrePublico')||'';}catch(_){}
     $('nombre-emparejamiento').value=saved||$('nombre-creador')?.value||'';
     $('btn-buscar-emparejamiento').disabled=false;
     $('btn-buscar-emparejamiento').textContent=duel?'Buscar rival':'Buscar partida';
@@ -1663,7 +1665,7 @@
     let name;
     try{name=Core.safeName($('nombre-emparejamiento').value);}
     catch(e){status.textContent=e.message;return;}
-    try{localStorage.setItem('nexus.nombrePublico',name);}catch(_){}
+    try{localStorage.setItem(STORAGE_PREFIX+'nombrePublico',name);}catch(_){}
     button.disabled=true;
     const stillCurrent=()=>epoch===matchmakingEpoch&&matchMode===mode;
     const tryJoin=async (code,found)=>{
@@ -2285,7 +2287,7 @@
     const code=currentCode, uid=user?.uid, oldRef=roomRef;
     detach(); currentCode=null; room=null; selectedCard=null;
     expiryAttempts.delete(code);
-    try{localStorage.removeItem('nexus.ultimaSala');}catch(_){}
+    try{localStorage.removeItem(STORAGE_PREFIX+'ultimaSala');}catch(_){}
     clearTimeout(visualTimer); lastVisualEvent=null;
     ['pantalla-final','evento-visual','modal-carta','modal-historial'].forEach(id=>$(id)?.classList.add('hidden'));
     say(''); showScreen('pantalla-inicio');
@@ -2344,7 +2346,7 @@
     $("btn-crear-partida").addEventListener("click",()=>{say("");showScreen("pantalla-crear");});
     $("btn-unirse-partida").addEventListener("click",()=>{say("");showScreen("pantalla-unirse");});
     $('btn-ultimo-resultado')?.addEventListener('click',()=>{
-      try{const data=JSON.parse(localStorage.getItem('nexus.ultimoResultado')||'null');if(data)renderSavedResult(data);}
+      try{const data=JSON.parse(localStorage.getItem(STORAGE_PREFIX+'ultimoResultado')||'null');if(data)renderSavedResult(data);}
       catch(e){say('No se ha podido recuperar el último resultado.');}
     });
     $("btn-volver-inicio-crear").addEventListener("click",()=>{++autoResumeEpoch;cancelPendingReentry(true);showScreen("pantalla-inicio");});
@@ -2406,7 +2408,7 @@
         renderConnectionStatus();
         if(u){
           cleanupExpiredRooms().catch(e=>console.warn('Limpieza parcial',e));
-          try {const remembered=localStorage.getItem('nexus.ultimaSala');
+          try {const remembered=localStorage.getItem(STORAGE_PREFIX+'ultimaSala');
             if(remembered&&!currentCode&&/^[A-HJ-NP-Z2-9]{6}$/.test(remembered))
               (()=>{const restoringAt=autoResumeEpoch;
                 db.ref(`salas/${remembered}`).once('value').then(s=>{
@@ -2415,7 +2417,7 @@
                   if(autoResumeEpoch!==restoringAt||currentCode||user?.uid!==u.uid)return;
                   const d=s.val();
                   if(d?.jugadores?.[u.uid]&&!d.jugadores[u.uid].reingresoBloqueado&&!Core.shouldDelete(d,serverNow()))listen(remembered);
-                  else localStorage.removeItem('nexus.ultimaSala');
+                  else localStorage.removeItem(STORAGE_PREFIX+'ultimaSala');
                 }).catch(()=>{});
               })();
           }catch(_){}
@@ -2440,7 +2442,7 @@
       // Algunos navegadores o vistas previas bloquean localStorage. No debe
       // impedir que arranque el juego ni que se pueda crear una sala.
       let lastResult=null;
-      try{lastResult=localStorage.getItem('nexus.ultimoResultado');}
+      try{lastResult=localStorage.getItem(STORAGE_PREFIX+'ultimoResultado');}
       catch(e){console.warn('No hay almacenamiento local; los resultados no se conservarán al cerrar el navegador.',e);}
       $('btn-ultimo-resultado')?.classList.toggle('hidden',!lastResult);
       if('serviceWorker' in navigator && window.isSecureContext && /^https?:$/.test(location.protocol))
