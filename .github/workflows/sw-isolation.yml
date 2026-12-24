@@ -1,0 +1,20 @@
+name: Service worker isolation
+on:
+  pull_request:
+    paths:
+      - "sw.js"
+      - "service-worker.js"
+      - "tests/service-worker-isolation.test.mjs"
+      - ".github/workflows/sw-isolation.yml"
+permissions:
+  contents: read
+jobs:
+  service-worker-isolation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verify service-worker isolation guardrails
+        run: node --test tests/service-worker-isolation.test.mjs
