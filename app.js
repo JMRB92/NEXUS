@@ -940,7 +940,7 @@
   }
   function saveResult(result) {
     try {
-      localStorage.setItem(`nexus.resultado.${result.code}`,JSON.stringify(result));
+      localStorage.setItem(`${STORAGE_PREFIX}resultado.${result.code}`,JSON.stringify(result));
       localStorage.setItem(STORAGE_PREFIX+'ultimoResultado',JSON.stringify(result));
     }catch(e){console.warn('No se pudo guardar el resultado local',e);}
   }
