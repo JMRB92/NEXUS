@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
+const app = readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const cacheName = source.match(/const CACHE\s*=\s*['"]([^'"]+)['"]/)?.[1];
 
 test('declares the current registration scope', () => {
@@ -28,4 +29,10 @@ test('does not delete any Cache Storage entry during activation', () => {
 
 test('reads resources only through the named application cache', () => {
   assert.match(source, /cache\.match\s*\(/);
+});
+
+test('browser-local state is namespaced to this NEXUS environment', () => {
+  assert.match(app, /const STORAGE_PREFIX='nexus\\.production\\.'/);
+  assert.doesNotMatch(app, /localStorage\\.(?:getItem|setItem|removeItem)\\(['"`]nexus\\./);
+  assert.doesNotMatch(app, /localStorage\\.(?:getItem|setItem|removeItem)\\(\\`nexus\\./);
 });
