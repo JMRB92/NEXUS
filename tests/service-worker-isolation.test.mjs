@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
-const cacheName = source.match(/const CACHE\\s*=\\s*['"]([^'"]+)['"]/)?.[1];
+const cacheName = source.match(/const CACHE\s*=\s*['"]([^'"]+)['"]/)?.[1];
 
 test('declares the current registration scope', () => {
-  assert.match(source, /new URL\\(self\\.registration\\.scope\\)/);
+  assert.match(source, /new URL\(self\.registration\.scope\)/);
 });
 
 test('rejects requests outside the application path', () => {
-  assert.match(source, /pathname\\.startsWith\\(APP_SCOPE\\.pathname\\)/);
+  assert.match(source, /pathname\.startsWith\(APP_SCOPE\.pathname\)/);
 });
 
 test('uses an application-specific cache identity', () => {
@@ -19,13 +19,13 @@ test('uses an application-specific cache identity', () => {
 });
 
 test('never performs global CacheStorage matching', () => {
-  assert.doesNotMatch(source, /\\bcaches\\.match\\s*\\(/);
+  assert.doesNotMatch(source, /\bcaches\.match\s*\(/);
 });
 
 test('does not delete any Cache Storage entry during activation', () => {
-  assert.doesNotMatch(source, /\\bcaches\\.delete\\s*\\(/);
+  assert.doesNotMatch(source, /\bcaches\.delete\s*\(/);
 });
 
 test('reads resources only through the named application cache', () => {
-  assert.match(source, /cache\\.match\\s*\\(/);
+  assert.match(source, /cache\.match\s*\(/);
 });
